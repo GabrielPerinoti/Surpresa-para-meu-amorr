@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Surpresa para Você 💌</title>
+  <meta name="description" content="Uma cartinha em slides feita com carinho."/>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: linear-gradient(135deg, #ffafbd, #ffc3a0);
+      color: #2d1b1b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      flex-direction: column;
+      touch-action: manipulation;
+    }
+    .card {
+      background: white;
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,.15);
+      max-width: 700px;
+      width: 90%;
+      text-align: center;
+    }
+    .slide {
+      min-height: 200px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.5rem;
+      line-height: 1.5;
+      white-space: pre-line;
+      padding: 10px;
+      word-break: break-word;
+    }
+    .btn {
+      background: #ff4d6d;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: bold;
+      touch-action: manipulation;
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .count { 
+      margin-top: 8px; 
+      font-size: .95rem; 
+      color: #555; 
+      font-weight: 600; 
+    }
+    canvas#confetti { position: fixed; inset: 0; pointer-events: none; }
+    .progress { display: flex; gap: 5px; margin-bottom: 20px; width: min(700px,90%); }
+    .bar { flex: 1; height: 8px; background: #ccc; border-radius: 4px; transition: background .3s; }
+    .bar.active { background: #4caf50; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="progress" id="progress"></div>
+  <div class="card">
+    <div class="slide">
+      <span id="text"></span>
+    </div>
+    <button class="btn" id="next">Próximo ⟶</button>
+    <div class="count" id="count">1 / 6</div>
+  </div>
+  <audio id="clickSound" preload="auto">
+    <source src="https://www.soundjay.com/buttons/button-16.mp3" type="audio/mpeg">
+  </audio>
+  <script>
+    const SLIDES = [
+      "Com carinho, para o meu amor!",
+      "Desde o dia que te conheci, eu soube que era vc para sempre na minha vida.",
+      "Voce sabe o quanto sou ruim com surpresas (you que mi contou kikiki)",
+      "Mais eu quero mudar isso, igual todas as outras coisas que eu faço de errado com a gente. Então, estou começando por onde sei, na internet, para ao longo do tempo ser cada vez melhor.",
+      "i semmmm enrolar mais",
+      "Eu te amo meu amor, voce é a mulher mais incrivel deste mundo, e eu estou fazendo isso para voce nunca esquecer disso, o quanto eu sou grato por ter voce na minha vida, e saiba q eu terei para sempre ok, i voce nao pode escolher isso, ja passo o prazooooo. Mais é sério, voce é de longe a pessoa que eu mais amo meu amor, e pode saber que terá muito mais coisas boas no nosso relacionamento, eu prometo.\nAss: Seu amoooooor lindo!"
+    ];
+
+    let i = 0;
+    const elText = document.getElementById('text');
+    const elNext = document.getElementById('next');
+    const progress = document.getElementById('progress');
+    const elCount = document.getElementById('count');
+    const clickSound = document.getElementById('clickSound');
+
+    SLIDES.forEach(() => {
+      const bar = document.createElement('div');
+      bar.classList.add('bar');
+      progress.appendChild(bar);
+    });
+
+    function updateProgress(){
+      document.querySelectorAll('.bar').forEach((bar, idx) => {
+        bar.classList.toggle('active', idx <= i);
+      });
+    }
+
+    function updateCount(){
+      elCount.textContent = `${i+1} / ${SLIDES.length}`;
+    }
+
+    function showSlide(){
+      elText.textContent = SLIDES[i];
+      updateProgress();
+      updateCount();
+    }
+
+    function nextSlide(){
+      if(i < SLIDES.length - 1){
+        i++;
+        showSlide();
+        confettiBurst(100);
+      }
+      // Tocar som em dispositivos móveis após clique/tap
+      clickSound.pause();
+      clickSound.currentTime = 0;
+      clickSound.play().catch(()=>{});
+    }
+
+    elNext.addEventListener('click', nextSlide);
+    elNext.addEventListener('touchend', nextSlide);
+
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    let confetti = [];
+
+    function resize(){
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function confettiBurst(count){
+      for(let n=0; n<count; n++){
+        confetti.push({
+          x: Math.random()*canvas.width,
+          y: Math.random()*canvas.height - 20,
+          r: 4 + Math.random()*4,
+          vx: (Math.random()-0.5)*4,
+          vy: (Math.random()-0.5)*4,
+          color: `hsl(${Math.random()*360}, 90%, 60%)`,
+          life: 100 + Math.random()*50
+        });
+      }
+    }
+
+    function tick(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      confetti.forEach(p=>{
+        p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life--;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctx.fillStyle = p.color; ctx.fill();
+      });
+      confetti = confetti.filter(p=>p.life>0);
+      requestAnimationFrame(tick);
+    }
+    tick();
+
+    // Mostrar primeiro slide
+    showSlide();
+  </script>
+</body>
+</html>
